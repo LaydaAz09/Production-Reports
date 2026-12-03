@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Production Report</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--d:#0B6B3A;--g:#11A05A;--soft:#E8F5EE;--ink:#17301F;--mut:#6B8576;--acc:#F2B83B}
+*{box-sizing:border-box}body{margin:0;background:#F2F7F4;color:var(--ink);font-family:"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:1400px;margin:0 auto;padding:1.2rem}
+.hero{background:linear-gradient(120deg,#0B6B3A,#0F8A4B 55%,#17B068);color:#fff;border-radius:20px;padding:1.5rem 2rem;margin-bottom:1rem;display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;align-items:center;box-shadow:0 10px 28px rgba(11,107,58,.2)}
+.hero h1{margin:0;font-size:1.7rem}.hero p{margin:.3rem 0 0;opacity:.92}
+select,input[type=date]{padding:.55rem .8rem;border-radius:10px;border:1px solid #BFDACB;font-size:.95rem;background:#fff}
+.hero select{min-width:260px;font-weight:600}
+.card{background:#fff;border:1px solid #DCEBE2;border-radius:16px;padding:1.1rem;margin-bottom:1rem;box-shadow:0 2px 10px rgba(23,48,31,.05)}
+.row{display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end}.row>*{flex:1 1 280px}
+.drop{display:block;border:2px dashed #7CC9A0;background:var(--soft);border-radius:14px;padding:1.1rem;text-align:center;cursor:pointer;color:var(--d);font-weight:600}
+.drop.on{background:#d5efe0}.lbl{font-size:.8rem;color:var(--mut);margin-bottom:.25rem;display:block}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.9rem;margin-bottom:1rem}
+.kpi{background:#fff;border:1px solid #DCEBE2;border-left:5px solid var(--g);border-radius:16px;padding:.9rem 1.1rem}.kpi.a{border-left-color:var(--acc)}
+.kpi b{display:block;font-size:.7rem;letter-spacing:.07em;color:var(--mut);text-transform:uppercase}
+.kpi span{font-size:1.7rem;font-weight:800;color:var(--d)}.kpi i{display:block;font-style:normal;font-size:.78rem;color:var(--mut)}
+h3{margin:1.1rem 0 .5rem;font-size:1.05rem;border-left:6px solid var(--g);padding-left:.6rem}.note{font-size:.8rem;color:var(--mut);margin:-.3rem 0 .5rem .8rem}
+.tw{overflow-x:auto;background:#fff;border:1px solid #DCEBE2;border-radius:16px;margin-bottom:1rem}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th{background:var(--d);color:#fff;font-size:.72rem;padding:.7rem .8rem;text-align:right;white-space:nowrap}
+td{padding:.6rem .8rem;border-bottom:1px solid #E6F0EA;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;font-weight:600;white-space:normal;min-width:190px}
+tr:nth-child(even) td{background:#F8FBF9}tr.total td{background:#D9EFE2!important;color:var(--d);font-weight:800;border-top:2px solid var(--d)}
+tr.group td{background:#E3F1E8!important;color:var(--d);font-weight:800}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:1rem}
+.bar{display:flex;align-items:center;gap:.6rem;margin:.35rem 0;font-size:.82rem}.bar .n{flex:0 0 190px;text-align:right}
+.bar .t{flex:1;background:#F0F5F2;border-radius:0 8px 8px 0;height:22px}.bar .f{height:100%;border-radius:0 8px 8px 0}.bar .v{flex:0 0 110px;font-weight:700}
+.btn{background:var(--d);color:#fff;border:0;border-radius:10px;padding:.65rem 1.2rem;font-weight:700;cursor:pointer;font-size:.95rem}.btn:hover{background:var(--g)}
+.warn{background:#FFF6DD;border:1px solid #F0DC9A;border-radius:12px;padding:.7rem 1rem;margin-bottom:.8rem;font-size:.85rem}
+.welcome{background:#fff;border:1px dashed #9CCFB4;border-radius:16px;padding:2rem;text-align:center;color:var(--mut)}
+</style></head><body><div class="wrap">
+<div class="hero"><div><h1 id="ttl">Production Report</h1><p id="sub">Dashboard performa telesales</p></div>
+<select id="menu"><option value="">Choose Production Report</option><option value="agent">Agent Production Report</option><option value="campaign">Campaign Production Report</option></select></div>
+<div class="card" id="up" style="display:none"><div class="row">
+<div><label class="drop" id="drop"><input type="file" id="file" accept=".xls,.xlsx" hidden><span id="fn">Klik untuk upload file report (.xls / .xlsx)</span></label></div>
+<div><span class="lbl">Periode (awal – akhir)</span><input type="date" id="d1"> <input type="date" id="d2"></div></div></div>
+<div id="out"><div class="welcome"><b>Pilih jenis report dulu.</b><br>Pakai menu di pojok kanan atas.</div></div></div>
+<script>
+// ===== KONFIGURASI (sama dengan versi Streamlit) =====
+const AG={a:'A',db:'E',ut:'I',at:'R',cn:'T',ct:'AC',it:'CC',br:'CH'}, CP={a:'A',db:'F',ut:'J',at:'S',cn:'U',ct:'AB',it:'CG',br:'CM'};
+const PROGRAMS={
+ "Ketersambungan Bale Syariah":{c:["Aktivasi Bale_NTB ALL","aktivasi bale 27 oktober 2026","BSN_BALESYARIAH_BALIKPAPAN","butuh_bantu_aktivasibales_ecb_kemenag"],x:["Wilyana Parhan Nur Zaman"]},
+ "BSN Prioritas-Drop Fund":{c:["BSN_DROPFUND_150"],x:[]},
+ "BSN-Cicil Emas":{c:["BSN_GEMAS_HARMONI","CILEMBANDUNG","CROSS_SELLING","cross_selling_28_oktober_2026","CROSS_SELLING_CICIL_EMAS"],x:["Muhammad Farell Ardhan","Amaliah"]},
+ "MRF-Refinancing":{c:["BSN_MRF_REFINANCING"],x:["Fadhilah Amalia"]},
+ "RFD Deposito":{c:["BSN_RFD_DEPOSITO_1"],x:[]},
+ "ETB ONE":{c:["data_all_etbone_belum_call_27_oktober_2026","data all etbone as of 27 oktober 2026","ETBone_Berminat","ETBone_Delivered","ETBone_Read"],x:[]},
+ "Complaint to Sell":{c:["complaint_to_sell_10_oktober_2026"],x:["Dini Julianti"]}};
+const GROUPS=[[0,"Ketersambungan Bale Syariah",["Aktivasi Bale_NTB ALL","aktivasi bale 27 oktober 2026","butuh_bantu_aktivasibales_ecb_kemenag","KC_Malang_Aktivasi_Bale_Syariah_FINAL3","BSN_BALESYARIAH_BALIKPAPAN"]],
+ [0,"BSN Prioritas-Drop Fund",["BSN_DROPFUND_150"]],[0,"BSN Cicil Emas",["BSN_GEMAS_HARMONI","CILEMBANDUNG"]],[0,"MRF Refinancing",["BSN_MRF_REFINANCING"]],
+ [0,"RFD Deposito",["BSN_RFD_DEPOSITO_1"]],[0,"ETB ONE",["data_all_etbone_belum_call_27_oktober_2026","data all etbone as of 27 oktober 2026","ETBone_Berminat","ETBONE_BERMINAT","ETBone_Delivered","ETBONE_DELIVERED","ETBone_Read","ETBONE_READ"]],
+ [0,"COMPLAINT TO SELL",["complaint_to_sell_10_oktober_2026"]],[0,"Inbound - Refinancing",["DARI_INBOUND_UNTUK_OUTBOUND"]],[0,"Inbound - E-Deposito",["INBOUND E-DEPOSITO"]],
+ ["X-Sell by Outbound","CROSS_SELLING (X-Sell Bale's to REFINANCING)",["CROSS_SELLING_REFINANCING"]],["X-Sell by Outbound","cross_selling_28_oktober_2026 (X-SELL Bale's to Cicil Emas)",["cross_selling_28_oktober_2026"]],
+ ["X-Sell by Outbound","X-Sell Bale's to CICIL_EMAS",["CROSS_SELLING_CICIL_EMAS"]],["X-Sell by Outbound","X-Sell Bales to REFINANCING to Cicil Emas",["CROSS_SELLING"]],["X-Sell by Outbound","X-Sell Bale's to E-DEPOSITO",["CROSS SELLING_EDEPOSITO"]]];
+const CATS=[["Tidak Tersambung",101,106,"#C3D2C9"],["Tidak Terkontak",201,205,"#9CC3AF"],["Thinking",301,306,"#6CC59A"],["No Interest",401,408,"#3FA876"],["Not Qualified",501,507,"#2A8A5E"],["Interested",601,606,"#F2B83B"],["Converted",701,704,"#0B6B3A"]];
+const CN={101:"Invalid Number",102:"Number Inactive / Not Registered",103:"Busy Line",104:"No Answer",105:"Voicemail / Mailbox",106:"Call Rejected / Declined",201:"Wrong Number",202:"Customer Not Available",203:"Customer in Meeting / Busy",204:"Asked to Call Later",205:"Hung Up Before Verification",301:"Still Considering",302:"Request Call Back",303:"Request More Information",304:"Need Discussion",305:"Request Branch / Sales Officer Follow Up",306:"Pending Document / Data",401:"Reject Upfront",402:"No Current Need",403:"Product Benefit Not Relevant",404:"Price / Rate / Fee Not Suitable",405:"Already Using Similar Product",406:"Prefer Other Bank / Provider",407:"Refuse Transaction by Phone",408:"Bad Experience / Trust Issue",501:"Age Not Eligible",502:"Income / Financing Criteria Not Eligible",503:"Employment / Business Criteria Not Eligible",504:"Existing Product Restriction",505:"Data Mismatch",506:"Customer Risk / Compliance Restriction",507:"Other Eligibility Issue",605:"Interested but Needs Product Comparison",606:"Interested and Requests Next Process",701:"Customer Agreed to Proceed",702:"Appointment Created",703:"Application Submitted",704:"Appointment out of KC"};
+const MK=['db','ut','cn','at','ct','it','br'], MH=['DATA BASE','UTILIZED','CONNECTED','ATTEMPTED','CONTACTED','INTEREST','BUSINESS RESULT'];
+const MON=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+// ===== UTIL =====
+const L=s=>{let n=0;for(const c of s)n=n*26+c.charCodeAt(0)-64;return n-1}, norm=s=>String(s).replace(/\s+/g,' ').trim().toLowerCase();
+const nv=v=>{const n=parseFloat(v);return isNaN(n)?0:n}, esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fI=n=>Math.round(n).toLocaleString('id-ID'), fD=n=>n===0?'-':fI(n), fP=(x,d)=>isNaN(x)?'-':(x*100).toFixed(d).replace('.',',')+'%', fR=x=>isNaN(x)?'-':x.toFixed(1).replace('.',',');
+const dv=(a,b,z)=>b?a/b:(z?NaN:0);
+function periode(){const a=document.getElementById('d1').value,b=document.getElementById('d2').value;if(!a)return'';
+ const p=s=>{const [y,m,d]=s.split('-').map(Number);return{y,m,d}};let x=p(a),y=b?p(b):x;if(a>b&&b){[x,y]=[y,x]}
+ const M=n=>MON[n-1];if(!b||a===b)return`${x.d} ${M(x.m)} ${x.y}`;if(x.y===y.y&&x.m===y.m)return`${x.d}-${y.d} ${M(y.m)} ${y.y}`;
+ if(x.y===y.y)return`${x.d} ${M(x.m)} - ${y.d} ${M(y.m)} ${y.y}`;return`${x.d} ${M(x.m)} ${x.y} - ${y.d} ${M(y.m)} ${y.y}`}
+// ===== PARSE =====
+function codeCols(rows){const f={};for(const r of [6,7])(rows[r]||[]).forEach((v,j)=>{if(v==null)return;const s=String(v).trim();if(!/^\d{3}(\.0+)?$/.test(s))return;const c=parseInt(s);if(CN[c]||CATS.some(k=>c>=k[1]&&c<=k[2]))if(!(c in f))f[c]=j})
+ return f}
+function rec(row,C,cc,camp,agent){const o={c:camp,a:agent,codes:{}};for(const k of MK)o[k]=nv(row[L(C[k])]);for(const c in cc)o.codes[c]=nv(row[cc[c]]);return o}
+function parseAgent(rows){const cc=codeCols(rows),out=[];let camp=null,ph=false;
+ for(let i=10;i<rows.length;i++){const r=rows[i]||[];let n=r[0];if(n==null||n==='')continue;n=String(n).trim();
+  if(n.toLowerCase().startsWith('total ')){if(camp&&norm(n.slice(6))===norm(camp))camp=null;ph=false;continue}
+  if(isNaN(parseFloat(r[L(AG.db)]))){if(!ph)camp=n;ph=true;continue}ph=false;if(!camp)continue;out.push(rec(r,AG,cc,camp,n))}return out}
+function parseCamp(rows){const cc=codeCols(rows),out=[];
+ for(let i=10;i<rows.length;i++){const r=rows[i]||[];let n=r[0];if(n==null||n==='')continue;n=String(n).trim();if(n.toLowerCase().startsWith('total')||isNaN(parseFloat(r[L(CP.db)])))continue;out.push(rec(r,CP,cc,n,n))}return out}
+function sum(rs){const t={codes:{}};for(const k of MK)t[k]=rs.reduce((s,r)=>s+r[k],0);for(const r of rs)for(const c in r.codes)t.codes[c]=(t.codes[c]||0)+r.codes[c];return t}
+function rates(t,z){t.cr=dv(t.cn,t.ut,z);t.tr=dv(t.ct,t.ut,z);t.br_=dv(t.br,t.ct,z);t.ar=dv(t.at,t.ut,z);return t}
+function pick(recs,camps){const w=new Set(camps.map(norm));return recs.filter(r=>w.has(norm(r.c)))}
+// ===== TABEL =====
+function agentData(recs,useEx){const tabs=[];for(const [name,cfg] of Object.entries(PROGRAMS)){let sub=pick(recs,cfg.c),note='';
+  if(useEx&&cfg.x.length){const sk=new Set(cfg.x.map(norm)),dr=sub.filter(r=>sk.has(norm(r.a)));if(dr.length){const m={};dr.forEach(r=>m[r.a]=(m[r.a]||0)+r.db);note='Tidak dihitung: '+Object.entries(m).map(([a,n])=>`${a} (${fI(n)} data base)`).join(', ');sub=sub.filter(r=>!sk.has(norm(r.a)))}}
+  if(!sub.length)continue;const ag=[];sub.forEach(r=>{let g=ag.find(x=>x.a===r.a);if(!g)ag.push(g={a:r.a,rs:[]});g.rs.push(r)});
+  const rows=ag.map(g=>rates({a:g.a,...sum(g.rs)}));rows.push(rates({a:'TOTAL',...sum(sub)}));tabs.push({name,rows,note,sub,miss:cfg.c.filter(c=>!sub.concat(pick(recs,[c])).length)})}return tabs}
+function campData(recs){const rows=[],subs={},used=new Set();let last=null;
+ for(const [g,name,camps] of GROUPS){if(g&&g!==last)rows.push({k:'group',a:g});last=g;const sub=pick(recs,camps);sub.forEach(r=>used.add(norm(r.c)));subs[name]=sub;rows.push(rates({k:'row',a:name,...sum(sub)},true))}
+ const t=rates({k:'total',a:'TOTAL',...sum(rows.filter(r=>r.k==='row').flatMap(r=>[r]).map(r=>({...r,codes:{}})))},true);
+ const all=Object.values(subs).flat();t.codes=sum(all).codes;rows.push(t);
+ return{rows,subs,unmapped:[...new Set(recs.map(r=>r.c).filter(c=>!used.has(norm(c))))]}}
+function T(h,rows){return`<div class="tw"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr class="${r.k||''}">${r.c.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+const kpi=(t,p)=>{const c=[['Data Base',fI(t.db),fI(t.ut)+' utilized'],['Connected Rate',fP(t.cr,2),fI(t.cn)+' connected'],['Contacted Rate',fP(t.tr,2),fI(t.ct)+' contacted'],['CH Agreed',fI(t.br),fI(t.it)+' interest',1],['Business Result Rate',fP(t.br_,2),'CH agreed / contacted',1],['Attempt Ratio',fR(t.ar),fI(t.at)+' attempted']];
+ return`<div class="kpis">${c.map(x=>`<div class="kpi${x[3]?' a':''}"><b>${x[0]}</b><span>${x[1]}</span><i>${x[2]}</i></div>`).join('')}</div>`};
+function charts(sub){const t=sum(sub).codes,cats=CATS.map(k=>{let n=0;for(let c=k[1];c<=k[2];c++)n+=t[c]||0;return[k[0],n,k[3]]}),tot=cats.reduce((s,c)=>s+c[1],0)||1;
+ const codes=[];CATS.forEach(k=>{for(let c=k[1];c<=k[2];c++)if(t[c]>0)codes.push([c+' · '+(CN[c]||'Kode '+c),t[c],k[3]])});codes.sort((a,b)=>b[1]-a[1]);
+ const bars=(a,pc)=>{const mx=Math.max(...a.map(x=>x[1]),1);return a.map(x=>`<div class="bar"><div class="n">${esc(x[0])}</div><div class="t"><div class="f" style="width:${x[1]/mx*100}%;background:${x[2]}"></div></div><div class="v">${fI(x[1])}${pc?' ('+fP(x[1]/tot,1)+')':''}</div></div>`).join('')};
+ return`<div class="grid2"><div class="card"><h3>Hasil per kategori</h3><div class="note">Semua data yang dikerjakan, dibagi per kategori hasil call</div>${bars(cats,1)}</div><div class="card"><h3>Kode terbanyak</h3><div class="note">10 kode hasil call dengan jumlah terbesar</div>${bars(codes.slice(0,10))}</div></div>`}
+// ===== EXCEL =====
+function sheet(blocks){const ws={};let r=0,mc=0;for(const b of blocks){for(const row of b){row.forEach((c,j)=>{if(c==null)return;const o=typeof c==='object'?c:{v:c};ws[XLSX.utils.encode_cell({r,c:j})]={t:typeof o.v==='number'?'n':'s',v:o.v,z:o.z};mc=Math.max(mc,j)});r++}r++}
+ ws['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:r,c:mc}});ws['!cols']=[{wch:48},...Array(mc).fill({wch:16})];return ws}
+function save(name,ws){const wb=XLSX.read(S.buf,{type:'array'});wb.SheetNames.push('SUMMARY');wb.Sheets.SUMMARY=ws;wb.Workbook={Views:[{activeTab:wb.SheetNames.length-1}]};XLSX.writeFile(wb,name)}
+const I='#,##0',P2='0.00%',P1='0.0%',R1='0.0',nn=(x,z)=>isNaN(x)?'-':{v:x,z};
+// ===== HALAMAN =====
+const S={mode:'',buf:null,rows:null};
+function render(){const o=document.getElementById('out'),p=periode()||'-';if(!S.mode){o.innerHTML='<div class="welcome"><b>Pilih jenis report dulu.</b><br>Pakai menu di pojok kanan atas.</div>';return}
+ if(!S.rows){o.innerHTML='<div class="welcome"><b>Belum ada file.</b><br>Upload file report di kotak di atas, dashboard muncul otomatis.</div>';return}
+ try{S.mode==='agent'?renderAgent(o,p):renderCamp(o,p)}catch(e){o.innerHTML='<div class="warn">File gagal dibaca: '+esc(e.message)+'</div>'}}
+function chartBox(subs){return`<div class="card"><span class="lbl">Program untuk grafik</span><select id="cs">${Object.keys(subs).map(k=>`<option>${esc(k)}</option>`).join('')}</select></div><div id="ch"></div>`}
+function bindChart(subs){const s=document.getElementById('cs'),f=()=>document.getElementById('ch').innerHTML=charts(subs[s.value]);s.onchange=f;f()}
+function renderAgent(o,p){const recs=parseAgent(S.rows);if(!recs.length){o.innerHTML='<div class="warn">Tidak ada data agent yang terbaca. Cek format file.</div>';return}
+ const ex=document.getElementById('ex')?document.getElementById('ex').checked:true,tabs=agentData(recs,ex);
+ const sm=tabs.map(t=>({...t.rows[t.rows.length-1],a:t.name}));if(sm.length>1)sm.push(rates({a:'TOTAL',...sum(sm.map(x=>({...x,codes:{}})))}));
+ const H=['AGENT',...MH,'CONNECTED RATE','CONTACTED RATE','BUSINESS RESULT RATE','ATTEMPT RATIO'],row=r=>({k:r.a==='TOTAL'?'total':'',c:[esc(r.a),...MK.map(k=>fI(r[k])),fP(r.cr,2),fP(r.tr,2),fP(r.br_,2),fR(r.ar)]});
+ const subs={'Semua program':tabs.flatMap(t=>t.sub)};tabs.forEach(t=>subs[t.name]=t.sub);
+ o.innerHTML=`<div class="card"><label><input type="checkbox" id="ex" ${ex?'checked':''}> Pakai pengecualian agent per program</label> &nbsp; <button class="btn" id="dl">Download Excel</button></div>`+kpi(sm[sm.length-1])+chartBox(subs)
+  +tabs.map(t=>`<h3>${esc(t.name)}</h3>${t.note?`<div class="note">${esc(t.note)}</div>`:''}`+T(H,t.rows.map(row))).join('')+'<h3>Rangkuman program</h3>'
+  +T(['PROGRAM','PERIODE',...MH.slice(0,6),'CH AGREED','CONNECTED RATE','CONTACTED RATE','BUSINESS RESULT RATE'],sm.map(r=>({k:r.a==='TOTAL'?'total':'',c:[esc(r.a),esc(p),...MK.map(k=>fI(r[k])),fP(r.cr,2),fP(r.tr,2),fP(r.br_,2)]})));
+ bindChart(subs);document.getElementById('ex').onchange=render;
+ document.getElementById('dl').onclick=()=>{const hd=h=>h.map(x=>({v:x})),blocks=tabs.map(t=>[[t.name,...MH,'CONNECTED RATE','CONTACTED RATE','BUSINESS RESULT RATE','ATTEMPT RATIO'],...t.rows.map(r=>[r.a,...MK.map(k=>({v:r[k],z:I})),{v:r.cr,z:P2},{v:r.tr,z:P2},{v:r.br_,z:P2},{v:r.ar,z:R1}])]);
+  blocks.push([['PROGRAM','PERIODE',...MH.slice(0,6),'CH AGREED','CONNECTED RATE','CONTACTED RATE','BUSINESS RESULT RATE'],...sm.map(r=>[r.a,p,...MK.map(k=>({v:r[k],z:I})),{v:r.cr,z:P2},{v:r.tr,z:P2},{v:r.br_,z:P2}])]);save('Agent_Production_Report_Hasil.xlsx',sheet(blocks))}}
+function renderCamp(o,p){const recs=parseCamp(S.rows);if(!recs.length){o.innerHTML='<div class="warn">Tidak ada data campaign yang terbaca. Pastikan ini file Campaign Productivity Report.</div>';return}
+ const d=campData(recs),tot=d.rows[d.rows.length-1],H=['PROGRAM','PERIODE',...MH.slice(0,6),'CH AGREED','CONNECTED RATE','CONTACTED RATE','BUSINESS RESULT RATE','ATTEMPT RATIO'];
+ const subs={'Semua program':Object.values(d.subs).flat(),...d.subs};
+ o.innerHTML=(d.unmapped.length?`<div class="warn">Campaign di file yang belum masuk program mana pun: ${esc(d.unmapped.join(', '))}</div>`:'')+`<div class="card"><button class="btn" id="dl">Download Excel</button></div>`+kpi(tot)+chartBox(subs)+'<h3>Rangkuman per program</h3>'
+  +T(H,d.rows.map(r=>r.k==='group'?{k:'group',c:[esc(r.a),esc(p),...Array(11).fill('')]}:{k:r.k==='total'?'total':'',c:[esc(r.a),esc(p),...MK.map(k=>fD(r[k])),fP(r.cr,1),fP(r.tr,1),fP(r.br_,1),fR(r.ar)]}));
+ bindChart(subs);document.getElementById('dl').onclick=()=>{const Z='#,##0;-#,##0;"-"',blocks=[[H,...d.rows.map(r=>r.k==='group'?[r.a,p]:[r.a,p,...MK.map(k=>({v:r[k],z:Z})),nn(r.cr,P1),nn(r.tr,P1),nn(r.br_,P1),nn(r.ar,R1)])]];save('Campaign_Production_Report_Hasil.xlsx',sheet(blocks))}}
+// ===== EVENT =====
+const $=id=>document.getElementById(id),td=new Date(),z=n=>String(n).padStart(2,'0');
+$('d1').value=`${td.getFullYear()}-${z(td.getMonth()+1)}-01`;$('d2').value=`${td.getFullYear()}-${z(td.getMonth()+1)}-${z(td.getDate())}`;
+$('menu').onchange=e=>{S.mode=e.target.value;S.rows=null;S.buf=null;$('fn').textContent='Klik untuk upload file report (.xls / .xlsx)';$('drop').classList.remove('on');$('up').style.display=S.mode?'block':'none';
+ $('ttl').textContent=S.mode==='agent'?'Agent Production Report':S.mode==='campaign'?'Campaign Production Report':'Production Report';
+ $('sub').textContent=S.mode==='agent'?'Rangkuman performa agent per program':S.mode==='campaign'?'Rangkuman performa per campaign':'Dashboard performa telesales';render()};
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=ev=>{S.buf=ev.target.result;const wb=XLSX.read(S.buf,{type:'array'});
+ S.rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:null});$('fn').textContent=f.name;$('drop').classList.add('on');render()};rd.readAsArrayBuffer(f)};
+$('d1').onchange=$('d2').onchange=render;
+</script></body></html>
